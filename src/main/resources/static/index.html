@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JobFlow • Career Tracker</title><link rel="stylesheet" href="styles.css">
+<style>
+.notification-panel{display:none;position:absolute;right:48px;top:43px;width:330px;background:linear-gradient(145deg,#102b29,#091d1b);border:1px solid #ffffff12;border-radius:13px;box-shadow:0 25px 70px #000b;z-index:50;overflow:hidden;animation:notiIn .22s ease}.notification-panel.show{display:block}.notification-head{display:flex;justify-content:space-between;align-items:center;padding:14px 15px;border-bottom:1px solid #ffffff0a}.notification-head b{font-size:10px}.notification-head span{font-size:7px;color:#20e0c0;background:#20e0c00d;padding:5px 7px;border-radius:20px}.notification-list{max-height:330px;overflow:auto}.notification-item{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid #ffffff07;cursor:pointer;transition:.2s}.notification-item:hover{background:#20e0c008}.notification-icon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#20e0c00e;color:#20e0c0;flex:none;font-size:12px}.notification-icon.offer{background:#48e09c12;color:#48e09c}.notification-icon.warning{background:#f4c95d12;color:#f4c95d}.notification-icon.danger{background:#ff707012;color:#ff7070}.notification-item b{display:block;font-size:8px;color:#d8ebe7}.notification-item p{margin:3px 0 0;color:#8fb5af;font-size:7px;line-height:1.5}.notification-item small{display:block;color:#6f9790;font-size:6px;margin-top:4px}.notification-empty{text-align:center;padding:30px 15px;color:#86aaa4;font-size:8px}
+
+.profile-menu button{transition:.2s}.profile-menu button:hover{background:#20e0c009;color:#20e0c0;border-radius:6px}.profile-dialog{width:min(720px,94vw)!important}.profile-hero{display:flex;align-items:center;gap:15px;padding:18px;background:linear-gradient(135deg,#102e2b,#0b211f);border:1px solid #ffffff09;border-radius:12px}.profile-big{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;background:linear-gradient(135deg,#20e0c0,#48e09c);color:#06201d;font-weight:900;font-size:18px;box-shadow:0 10px 30px #20e0c022}.profile-hero h2{margin:0;font-size:17px}.profile-hero p{margin:4px 0 0;color:#8fb5af;font-size:8px}.profile-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.profile-stat{padding:13px;background:#ffffff04;border:1px solid #ffffff08;border-radius:9px}.profile-stat span{display:block;color:#8aaea8;font-size:6px}.profile-stat b{display:block;font-size:19px;margin-top:5px}.profile-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}.profile-form label{font-size:8px;color:#9bc1ba}.profile-form input{display:block;width:100%;margin-top:5px;background:#071918;color:#e7f5f2;border:1px solid #ffffff0b;border-radius:7px;padding:9px;outline:0;font-size:9px}.settings-list{margin-top:15px;display:grid;gap:8px}.setting-row{display:flex;align-items:center;justify-content:space-between;padding:13px;border:1px solid #ffffff08;background:#ffffff03;border-radius:10px}.setting-row b{display:block;font-size:9px}.setting-row small{display:block;color:#86aaa4;font-size:7px;margin-top:3px}.setting-row select{background:#071918;color:#b7d1cd;border:1px solid #ffffff0b;border-radius:7px;padding:7px;font-size:8px}.switch{position:relative;width:36px;height:20px}.switch input{display:none}.slider{position:absolute;inset:0;background:#ffffff12;border-radius:20px;cursor:pointer}.slider:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#66817d;border-radius:50%;transition:.25s}.switch input:checked+.slider{background:#20e0c033}.switch input:checked+.slider:before{transform:translateX(16px);background:#20e0c0}.premium-note{margin-top:12px;padding:11px;border:1px solid #20e0c014;background:#20e0c007;border-radius:8px;color:#8fb5af;font-size:7px}.premium-note b{color:#20e0c0}
+
+.analytics-card{position:relative;overflow:hidden;background:linear-gradient(145deg,#0d2926,#081c1a);border:1px solid #ffffff09;border-radius:14px;padding:20px;margin-top:14px}.analytics-card:before{content:"";position:absolute;width:260px;height:260px;right:-130px;top:-150px;border-radius:50%;background:#20e0c008;pointer-events:none}.analytics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}.analytics-box{position:relative;padding:15px;border:1px solid #ffffff09;background:#ffffff03;border-radius:10px;overflow:hidden;transition:.25s}.analytics-box:hover{transform:translateY(-2px);border-color:#20e0c01c;background:#20e0c006}.analytics-box:after{content:"";position:absolute;left:0;bottom:0;width:100%;height:2px;background:linear-gradient(90deg,#20e0c0,#48e09c,transparent)}.analytics-box span{display:block;color:#8fb7b0;font-size:7px;letter-spacing:.8px}.analytics-box strong{display:block;color:#e8f7f4;font-size:23px;margin-top:8px}.analytics-box small{display:block;color:#82aaa3;font-size:7px;margin-top:5px;line-height:1.5}.funnel-wrap{margin-top:13px;padding:15px;border:1px solid #ffffff09;background:#ffffff03;border-radius:10px}.funnel-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.funnel-title b{font-size:9px;color:#dff2ef}.funnel-title span{font-size:6px;color:#20e0c0;letter-spacing:.8px}.funnel{display:grid;gap:10px}.funnel-row{display:grid;grid-template-columns:92px 1fr 25px;align-items:center;gap:9px}.funnel-row label{font-size:7px;color:#8fb5af}.funnel-row>b{font-size:8px;color:#dff2ef;text-align:right}.funnel-bar{height:7px;background:#ffffff08;border-radius:10px;overflow:hidden}.funnel-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#20e0c0,#48e09c);border-radius:10px;transition:width .7s cubic-bezier(.2,.8,.2,1);box-shadow:0 0 12px #20e0c022}.analytics-insight{display:flex;align-items:center;gap:11px;margin-top:13px;padding:13px;border:1px solid #20e0c012;background:linear-gradient(90deg,#20e0c007,#ffffff02);border-radius:10px}.analytics-insight>span{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#20e0c012;color:#20e0c0;font-size:13px;flex:none}.analytics-insight b{display:block;font-size:8px;color:#dff2ef}.analytics-insight p{margin:4px 0 0;color:#8fb5af;font-size:7px;line-height:1.6}.analytics-live{font-size:6px;color:#20e0c0;background:#20e0c009;padding:5px 8px;border-radius:20px;letter-spacing:.7px}
+
+@keyframes notiIn{from{opacity:0;transform:translateY(-7px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes analyticsPulse{0%,100%{opacity:.7}50%{opacity:1}}
+.analytics-live{animation:analyticsPulse 2s infinite}
+
+@media(max-width:900px){.analytics-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.notification-panel{position:fixed;right:12px;top:58px;width:min(330px,calc(100vw - 24px))}.profile-stats{grid-template-columns:1fr 1fr}.profile-form{grid-template-columns:1fr}.analytics-grid{grid-template-columns:1fr 1fr}.funnel-row{grid-template-columns:75px 1fr 22px}.analytics-card{padding:14px}.funnel-wrap{padding:12px}.funnel-title span{display:none}}
+</style>
+</head>
+
+<body>
+<div class="app-shell">
+
+<aside class="sidebar">
+<div class="brand"><span>J</span><div><b>JobFlow</b><small>Career Tracker</small></div></div>
+<nav>
+<button class="nav active" data-target="dashboard">⌂<span>Dashboard</span></button>
+<button class="nav" data-target="applications">▣<span>Applications</span></button>
+<button class="nav" data-target="interviews">◉<span>Interviews</span></button>
+<button class="nav" data-target="actions">✓<span>Actions</span></button>
+</nav>
+<div class="side-progress"><small>CAREER PROGRESS</small><div class="progress-ring"><strong id="side-offers">0</strong><span>Offers</span></div><div class="mini-line"><i id="side-progress-bar"></i></div><small id="side-progress-text">Keep building your pipeline</small></div>
+<div class="user-mini"><div class="avatar">AK</div><div><b class="profile-name">Arun Kumar</b><small class="profile-role">Job Seeker</small></div><span>•••</span></div>
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+<div class="mobile-brand"><b>JobFlow</b></div>
+<div class="search-top"><span>⌕</span><input id="top-search-input" placeholder="Search applications..."></div>
+<div class="top-actions">
+<button class="icon-btn" id="notification-btn" title="Notifications">♢<i id="notification-count">0</i></button>
+<div class="notification-panel" id="notification-panel"><div class="notification-head"><b>Notifications</b><span id="notification-summary">0 updates</span></div><div class="notification-list" id="notification-list"></div></div>
+<button class="profile-btn" id="profile-btn"><span class="avatar sm">AK</span><b>Arun</b>⌄</button>
+<div class="profile-menu" id="profile-menu"><b class="profile-name">Arun Kumar</b><small class="profile-role">Career Dashboard</small><hr><button id="profile-open">♙ &nbsp; Profile</button><button id="settings-open">⚙ &nbsp; Settings</button><button id="logout-btn">↪ &nbsp; Logout</button></div>
+</div>
+</header>
+
+<div class="content">
+
+<section id="dashboard" class="page-section">
+
+<div class="hero">
+<div>
+<span class="eyebrow">WELCOME BACK</span>
+<h1>Build your <em>career</em><br>one application at a time.</h1>
+<p>Track every opportunity and turn applications into offers.</p>
+<button class="primary" id="hero-add">＋ Add Application</button>
+</div>
+<div class="hero-chart">
+<div class="chart-head"><span>APPLICATION GROWTH</span><b id="growth-value">0 applications</b></div>
+<svg viewBox="0 0 500 150" preserveAspectRatio="none">
+<defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#20e0c0" stop-opacity=".25"/><stop offset="1" stop-color="#20e0c0" stop-opacity="0"/></linearGradient></defs>
+<path id="chart-area" d="M0 140 L500 140 L500 150 L0 150Z" fill="url(#chartFill)"/>
+<path id="chart-line" d="M0 140 L500 140" fill="none" stroke="#20e0c0" stroke-width="3"/>
+</svg>
+<div class="chart-labels"><span>Start</span><span>Applications</span><span>Today</span></div>
+</div>
+</div>
+
+<div class="stats-grid">
+<div class="stat-card"><span>Total Applications</span><strong id="total-count">0</strong><small>All tracked applications</small><i>↗</i></div>
+<div class="stat-card"><span>Interviews</span><strong id="interview-count">0</strong><small>Interview opportunities</small><i>◎</i></div>
+<div class="stat-card"><span>Offers</span><strong id="offer-count">0</strong><small>Successful applications</small><i>★</i></div>
+<div class="stat-card"><span>Active Pipeline</span><strong id="active-count">0</strong><small>Currently progressing</small><i>◈</i></div>
+<div class="success-card"><div><span>OFFER RATE</span><strong id="success-percentage">0%</strong><small>Application success ratio</small></div><div class="success-ring" id="success-ring"><div></div></div></div>
+</div>
+
+<div class="two-col">
+
+<section class="card">
+<div class="section-head"><div><span class="eyebrow">LATEST</span><h2>Recent Applications</h2></div><button class="text-btn" data-target="applications">View all →</button></div>
+<div id="recent-applications" class="recent-list"></div>
+</section>
+
+<section class="card" id="actions">
+<div class="section-head"><div><span class="eyebrow">TODAY</span><h2>Action Center</h2></div><span class="live-dot">●</span></div>
+<div id="action-list" class="action-list"></div>
+</section>
+
+</div>
+
+<section class="card pipeline-card">
+<div class="section-head"><div><span class="eyebrow">PIPELINE</span><h2>Application Overview</h2></div></div>
+<div class="pipeline">
+<div><b id="saved-stat">0</b><span>Saved</span><i><em id="bar-saved"></em></i></div>
+<div><b id="applied-stat">0</b><span>Applied</span><i><em id="bar-applied"></em></i></div>
+<div><b id="interview-stat">0</b><span>Interview</span><i><em id="bar-interview"></em></i></div>
+<div><b id="offer-stat">0</b><span>Offer</span><i><em id="bar-offer"></em></i></div>
+<div><b id="rejected-stat">0</b><span>Rejected</span><i><em id="bar-rejected"></em></i></div>
+</div>
+</section>
+
+<section class="card momentum-card">
+<div>
+<div><span class="eyebrow">CAREER MOMENTUM</span><h2 id="momentum-score">0%</h2><p id="momentum-text">Start adding applications to build momentum.</p></div>
+<div class="momentum-orb">✦</div>
+</div>
+</section>
+
+<!-- ANALYTICS -->
+<section class="analytics-card">
+
+<div class="section-head">
+<div>
+<span class="eyebrow">PERFORMANCE</span>
+<h2>Analytics & Insights</h2>
+</div>
+<span class="analytics-live">● LIVE</span>
+</div>
+
+<div class="analytics-grid">
+
+<div class="analytics-box">
+<span>INTERVIEW RATE</span>
+<strong id="analytics-interview-rate">0%</strong>
+<small>Applications reaching interview</small>
+</div>
+
+<div class="analytics-box">
+<span>OFFER RATE</span>
+<strong id="analytics-offer-rate">0%</strong>
+<small>Applications converting to offers</small>
+</div>
+
+<div class="analytics-box">
+<span>REJECTION RATE</span>
+<strong id="analytics-rejection-rate">0%</strong>
+<small>Applications rejected</small>
+</div>
+
+<div class="analytics-box">
+<span>ACTIVE PIPELINE</span>
+<strong id="analytics-active">0</strong>
+<small>Saved, applied & interview</small>
+</div>
+
+</div>
+
+<div class="funnel-wrap">
+
+<div class="funnel-title">
+<b>Application Conversion Funnel</b>
+<span>APPLICATION → OFFER</span>
+</div>
+
+<div class="funnel">
+
+<div class="funnel-row">
+<label>Total Applications</label>
+<div class="funnel-bar"><i id="funnel-total"></i></div>
+<b id="funnel-total-text">0</b>
+</div>
+
+<div class="funnel-row">
+<label>Applied</label>
+<div class="funnel-bar"><i id="funnel-applied"></i></div>
+<b id="funnel-applied-text">0</b>
+</div>
+
+<div class="funnel-row">
+<label>Interview</label>
+<div class="funnel-bar"><i id="funnel-interview"></i></div>
+<b id="funnel-interview-text">0</b>
+</div>
+
+<div class="funnel-row">
+<label>Offer</label>
+<div class="funnel-bar"><i id="funnel-offer"></i></div>
+<b id="funnel-offer-text">0</b>
+</div>
+
+</div>
+</div>
+
+<div class="analytics-insight">
+<span>✦</span>
+<div>
+<b>Career Insight</b>
+<p id="analytics-insight">Add applications to generate your career insight.</p>
+</div>
+</div>
+
+</section>
+
+<section class="card" id="interviews">
+<div class="section-head"><div><span class="eyebrow">SCHEDULE</span><h2>Upcoming Interviews</h2></div></div>
+<div id="interview-list" class="interview-list"></div>
+</section>
+
+</section>
+
+<section id="applications" class="page-section">
+
+<div class="page-title">
+<div><span class="eyebrow">TRACKER</span><h1>Applications</h1><p>Manage your complete job search pipeline.</p></div>
+<button class="primary" id="new-button">＋ Add Application</button>
+</div>
+
+<div class="toolbar">
+<div class="search-box">⌕<input id="search-input" placeholder="Search company or role..."></div>
+<select id="status-filter"><option value="">All Status</option><option value="SAVED">Saved</option><option value="APPLIED">Applied</option><option value="INTERVIEW">Interview</option><option value="OFFER">Offer</option><option value="REJECTED">Rejected</option></select>
+<select id="priority-filter"><option value="">All Priority</option><option value="HIGH">High</option><option value="MEDIUM">Medium</option><option value="LOW">Low</option></select>
+<select id="sort-select"><option value="newest">Newest</option><option value="oldest">Oldest</option><option value="company">Company</option><option value="priority">Priority</option></select>
+<button class="clear-btn" id="clear-filters">Clear</button>
+</div>
+
+<div class="results-head"><span id="results-count">0 applications</span><span id="message"></span></div>
+<div id="application-list" class="application-list"></div>
+
+</section>
+
+</div>
+</main>
+</div>
+
+<dialog id="application-dialog">
+<form method="dialog" id="application-form">
+<div class="dialog-head"><div><span class="eyebrow">JOBFLOW</span><h2 id="form-title">Add Application</h2></div><button type="button" class="close-btn" id="close-dialog">×</button></div>
+<input type="hidden" id="application-id">
+
+<div class="form-grid">
+<label>Company<input id="company" required placeholder="e.g. Google"></label>
+<label>Role<input id="role" required placeholder="e.g. Software Engineer"></label>
+<label>Status<select id="status"><option value="SAVED">Saved</option><option value="APPLIED">Applied</option><option value="INTERVIEW">Interview</option><option value="OFFER">Offer</option><option value="REJECTED">Rejected</option></select></label>
+<label>Priority<select id="priority"><option value="HIGH">High</option><option value="MEDIUM" selected>Medium</option><option value="LOW">Low</option></select></label>
+<label>Applied Date<input type="date" id="appliedDate"></label>
+<label>Interview Date<input type="date" id="interviewDate"></label>
+<label class="full">Notes<textarea id="notes" rows="4" placeholder="Add notes..."></textarea></label>
+</div>
+
+<div class="workflow-note">Workflow: Saved → Applied → Interview → Offer / Rejected</div>
+
+<div class="dialog-actions">
+<button type="button" class="secondary" id="cancel-dialog">Cancel</button>
+<button class="primary" type="submit">Save Application</button>
+</div>
+
+</form>
+</dialog>
+
+<dialog id="details-dialog">
+<div class="details-wrap">
+<button class="close-btn" id="close-details">×</button>
+<span class="eyebrow">APPLICATION DETAILS</span>
+<h2 id="detail-company">Company</h2>
+<h3 id="detail-role">Role</h3>
+<div id="detail-body"></div>
+<div class="dialog-actions"><button class="secondary" id="detail-edit">Edit</button><button class="primary" id="detail-close">Close</button></div>
+</div>
+</dialog>
+
+<dialog id="profile-dialog" class="profile-dialog">
+<div class="details-wrap">
+<button class="close-btn" onclick="document.getElementById('profile-dialog').close()">×</button>
+<span class="eyebrow">YOUR PROFILE</span>
+
+<div class="profile-hero">
+<div class="profile-big avatar">AK</div>
+<div><h2 class="profile-name">Arun Kumar</h2><p class="profile-role">Job Seeker</p></div>
+</div>
+
+<div class="profile-stats">
+<div class="profile-stat"><span>APPLICATIONS</span><b id="p-total">0</b></div>
+<div class="profile-stat"><span>INTERVIEWS</span><b id="p-interviews">0</b></div>
+<div class="profile-stat"><span>OFFERS</span><b id="p-offers">0</b></div>
+<div class="profile-stat"><span>OFFER RATE</span><b id="p-rate">0%</b></div>
+</div>
+
+<div class="profile-form">
+<label>Name<input id="profile-name-input"></label>
+<label>Career Role<input id="profile-role-input"></label>
+</div>
+
+<div class="premium-note"><b>✦ JobFlow Profile</b> — Your career dashboard is ready to track your progress.</div>
+
+<div class="dialog-actions">
+<button class="secondary" id="profile-cancel">Cancel</button>
+<button class="primary" id="profile-save">Save Profile</button>
+</div>
+
+</div>
+</dialog>
+
+<dialog id="settings-dialog" class="profile-dialog">
+<div class="details-wrap">
+<button class="close-btn" onclick="document.getElementById('settings-dialog').close()">×</button>
+<span class="eyebrow">JOBFLOW SETTINGS</span>
+<h2>Settings</h2>
+
+<div class="settings-list">
+
+<div class="setting-row">
+<div><b>Notifications</b><small>Show interviews, offers and application reminders.</small></div>
+<label class="switch"><input type="checkbox" id="setting-notifications"><span class="slider"></span></label>
+</div>
+
+<div class="setting-row">
+<div><b>Premium Animations</b><small>Enable smooth dashboard animations.</small></div>
+<label class="switch"><input type="checkbox" id="setting-motion"><span class="slider"></span></label>
+</div>
+
+<div class="setting-row">
+<div><b>Appearance</b><small>Choose your dashboard atmosphere.</small></div>
+<select id="setting-theme"><option value="dark">Premium Dark</option><option value="soft">Soft Emerald</option></select>
+</div>
+
+</div>
+
+<div class="premium-note"><b>Professional Mode</b> — Designed for a clean, placement-ready career dashboard.</div>
+
+<div class="dialog-actions">
+<button class="secondary" id="settings-cancel">Cancel</button>
+<button class="primary" id="settings-save">Save Settings</button>
+</div>
+
+</div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
