@@ -1899,7 +1899,7 @@ function openApplicationDialog(item){
  $("form-title").textContent=item?"Edit Application":"Add Application";
  $("company").value=item?.company||"";$("role").value=item?.role||"";
  $("status").value=item?.status||"SAVED";$("priority").value=item?.priority||"MEDIUM";
- $("appliedDate").value=item?.appliedDate?String(item.appliedDate).slice(0,10):"";
+ $("appliedDate").value=item?.appliedDate?String(item.appliedDate).slice(0,10):new Date().toISOString().slice(0,10);
  $("interviewDate").value=item?.interviewDate?String(item.interviewDate).slice(0,10):"";
  $("notes").value=item?.notes||"";
  if(d.showModal)d.showModal();else d.setAttribute("open","");
