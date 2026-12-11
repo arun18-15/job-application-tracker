@@ -1899,7 +1899,7 @@ function openApplicationDialog(item){
  $("form-title").textContent=item?"Edit Application":"Add Application";
  $("company").value=item?.company||"";$("role").value=item?.role||"";
  $("status").value=item?.status||"SAVED";$("priority").value=item?.priority||"MEDIUM";
- $("appliedDate").value=item?.appliedDate?String(item.appliedDate).slice(0,10):"";
+ $("appliedDate").value=item?.appliedDate?String(item.appliedDate).slice(0,10):new Date().toISOString().slice(0,10);
  $("interviewDate").value=item?.interviewDate?String(item.interviewDate).slice(0,10):"";
  $("notes").value=item?.notes||"";
  if(d.showModal)d.showModal();else d.setAttribute("open","");
@@ -1946,7 +1946,14 @@ function renderAll(){
 }
 async function startup(){
  bootStyles();
- document.querySelectorAll(".nav[data-target]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.target)));
+ setupDetailDialog();
+ document.querySelectorAll(".nav[data-target]").forEach(btn=>btn.addEventListener("click",()=>{
+ const target=btn.dataset.target;
+ if(target==="dashboard"||target==="applications"){showPage(target);return;}
+ showPage("dashboard");
+ const section=$(target);
+ if(section) setTimeout(()=>section.scrollIntoView({behavior:"smooth",block:"start"}),50);
+}));
  $("hero-add")?.addEventListener("click",()=>openApplicationDialog());
  $("new-button")?.addEventListener("click",()=>openApplicationDialog());
  $("close-dialog")?.addEventListener("click",closeApplicationDialog);
@@ -1958,15 +1965,26 @@ async function startup(){
  $("sort-select")?.addEventListener("change",renderApplications);
  $("clear-filters")?.addEventListener("click",()=>{$("search-input").value="";$("status-filter").value="";$("priority-filter").value="";$("sort-select").value="newest";renderApplications()});
  $("top-search-input")?.addEventListener("input",e=>{$("search-input").value=e.target.value;showPage("applications");renderApplications()});
- $("notification-btn")?.addEventListener("click",notificationOpen);
+ $("notification-btn")?.addEventListener("click",()=>{
+ const panel=$("notification-panel");
+ if(panel) panel.classList.toggle("show");
+});
  $("profile-btn")?.addEventListener("click",()=> $("profile-menu")?.classList.toggle("show"));
  $("profile-open")?.addEventListener("click",()=>{$("profile-menu")?.classList.remove("show");$("profile-dialog")?.showModal();if(typeof updateProfileUI==="function")updateProfileUI()});
  $("settings-open")?.addEventListener("click",()=>{$("profile-menu")?.classList.remove("show");$("settings-dialog")?.showModal()});
  $("logout-btn")?.addEventListener("click",async()=>{try{await authRequest("/logout",{method:"POST"})}catch(e){}currentUser=null;applications=[];showAuth()});
  $("profile-cancel")?.addEventListener("click",()=>$("profile-dialog")?.close());
- $("profile-save")?.addEventListener("click",saveProfile);
+ $("profile-save")?.addEventListener("click",()=>{
+ profile.name=$("profile-name-input")?.value.trim()||profile.name;
+ profile.role=$("profile-role-input")?.value.trim()||profile.role;
+ saveProfile();
+ $("profile-dialog")?.close();
+});
  $("settings-cancel")?.addEventListener("click",()=>$("settings-dialog")?.close());
- $("settings-save")?.addEventListener("click",saveSettings);
+ $("settings-save")?.addEventListener("click",()=>{
+ saveSettings();
+ $("settings-dialog")?.close();
+});
  $("application-list")?.addEventListener("click",async e=>{
   const b=e.target.closest("[data-action]");if(!b)return;
   const item=applications.find(a=>String(a.id)===String(b.dataset.id));if(!item)return;
@@ -1976,7 +1994,11 @@ async function startup(){
    if(b.dataset.status==="INTERVIEW")quickStatus(item.id,"INTERVIEW");else await updateStatus(item.id,b.dataset.status,null);
   }
  });
- document.querySelectorAll(".text-btn[data-target]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.target)));
+ document.querySelectorAll(".text-btn[data-target]").forEach(b=>b.addEventListener("click",()=>{
+ const target=b.dataset.target;
+ if(target==="applications") showPage("applications");
+ else showPage("dashboard");
+}));
  try{
   const user=await authRequest("/me",{method:"GET",timeout:12000});
   setLoggedInUser(user);await load(true);renderAll();
@@ -1984,3 +2006,70 @@ async function startup(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startup);else startup();
 })();
+/* JOBFLOW CORE RENDER FIX */
+function render() {
+    if (typeof metrics === "function") metrics();
+    if (typeof recent === "function") recent();
+    if (typeof actions === "function") actions();
+    if (typeof interviews === "function") interviews();
+    if (typeof notifications === "function") notifications();
+    if (typeof updateChart === "function") updateChart();
+    if (typeof renderApplications === "function") renderApplications();
+}
+
+function closeDialog() {
+    const dialog = $("application-dialog");
+    if (dialog?.open) dialog.close();
+    editingId = null;
+}
+
+function profileStats() {
+    const total = applications.length;
+    const interviewCount = applications.filter(x => x.status === "INTERVIEW").length;
+    const offerCount = applications.filter(x => x.status === "OFFER").length;
+    const rate = total ? Math.round((offerCount / total) * 100) : 0;
+
+    $("p-total") && ($("p-total").textContent = total);
+    $("p-interviews") && ($("p-interviews").textContent = interviewCount);
+    $("p-offers") && ($("p-offers").textContent = offerCount);
+    $("p-rate") && ($("p-rate").textContent = rate + "%");
+}
+
+function viewApplication(id) {
+    const item = applications.find(x => String(x.id) === String(id));
+    if (!item) return;
+
+    showPage("applications");
+
+    const company = $("detail-company");
+    const role = $("detail-role");
+    const body = $("detail-body");
+
+    if (company) company.textContent = item.company || "Company";
+    if (role) role.textContent = item.role || "Role";
+
+    if (body) {
+        body.innerHTML =
+            '<div class="detail-grid">' +
+            '<p><b>Status</b><span>' + safe(pretty(item.status)) + '</span></p>' +
+            '<p><b>Priority</b><span>' + safe(pretty(item.priority)) + '</span></p>' +
+            '<p><b>Applied</b><span>' + safe(date(item.appliedDate)) + '</span></p>' +
+            '<p><b>Interview</b><span>' + safe(item.interviewDate ? date(item.interviewDate) : "Not scheduled") + '</span></p>' +
+            '<p class="detail-full"><b>Notes</b><span>' + safe(item.notes || "No notes") + '</span></p>' +
+            '</div>';
+    }
+
+    $("details-dialog")?.showModal();
+}
+
+function setupDetailDialog() {
+    $("close-details")?.addEventListener("click", () => $("details-dialog")?.close());
+    $("detail-close")?.addEventListener("click", () => $("details-dialog")?.close());
+    $("detail-edit")?.addEventListener("click", () => {
+        const company = $("detail-company")?.textContent;
+        const role = $("detail-role")?.textContent;
+        const item = applications.find(x => x.company === company && x.role === role);
+        $("details-dialog")?.close();
+        if (item) openApplicationDialog(item);
+    });
+}
