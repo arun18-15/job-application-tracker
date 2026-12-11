@@ -1,7 +1,7 @@
-package com.gordonakins.tracker.application;
+package com.arun18.jobflow.application;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.gordonakins.tracker.auth.User;
+import com.arun18.jobflow.auth.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 

@@ -1,4 +1,4 @@
-package com.gordonakins.tracker.config;
+package com.arun18.jobflow.config;
 
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.jdbc.core.JdbcTemplate;

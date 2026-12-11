@@ -1,4 +1,4 @@
-package com.gordonakins.tracker.application;
+package com.arun18.jobflow.application;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

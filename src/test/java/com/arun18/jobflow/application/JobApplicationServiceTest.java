@@ -1,7 +1,7 @@
-package com.gordonakins.tracker.application;
+package com.arun18.jobflow.application;
 
-import com.gordonakins.tracker.auth.User;
-import com.gordonakins.tracker.auth.UserRepository;
+import com.arun18.jobflow.auth.User;
+import com.arun18.jobflow.auth.UserRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;

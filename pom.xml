@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.gordonakins</groupId>
+    <groupId>com.arun18</groupId>
     <artifactId>job-application-tracker</artifactId>
     <version>0.0.1-SNAPSHOT</version>
 
