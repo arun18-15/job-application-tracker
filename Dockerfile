@@ -2,6 +2,7 @@ FROM maven:3.9-eclipse-temurin-25 AS build
 
 WORKDIR /app
 
+# Build the Job Application Tracker application.
 COPY pom.xml .
 COPY src ./src
 
