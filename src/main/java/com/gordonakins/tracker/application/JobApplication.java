@@ -8,7 +8,14 @@ import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "job_applications")
+@Table(
+        name = "job_applications",
+        indexes = {
+                @Index(name = "idx_job_application_user", columnList = "user_id"),
+                @Index(name = "idx_job_application_user_status", columnList = "user_id,status"),
+                @Index(name = "idx_job_application_user_date", columnList = "user_id,appliedDate")
+        }
+)
 public class JobApplication {
 
     @Id

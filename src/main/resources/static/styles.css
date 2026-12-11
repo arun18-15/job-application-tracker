@@ -109,3 +109,25 @@ h1,h2,h3,h4{color:#edf9f7!important}
 @media(max-width:700px){
   p,small,.muted,.subtext{color:#94b9b3}
 }
+
+/* ===== FINAL READABILITY + PERFORMANCE PASS ===== */
+:root{--text:#f1fbf8;--muted:#a5c8c1;--line:#ffffff18}
+body{font-size:14px;color:#f1fbf8}
+.brand b{font-size:16px;color:#f1fbf8}.brand small,.user-mini small,.side-progress>small:last-child{font-size:10px;color:#8fb7b0}
+.nav,.nav span{font-size:12px;color:#9fc2bb}.nav.active,.nav:hover{color:#53ebc9;background:#20e0c014}.nav.active span,.nav:hover span{color:#e8faf6}
+.search-top input{font-size:12px;color:#f1fbf8}.hero h1{font-size:34px;color:#f1fbf8}.hero p,.page-title p{font-size:13px;color:#a6c9c2!important;line-height:1.6}
+.eyebrow{font-size:9px;color:#55e6c7}.primary{font-size:11px;padding:11px 16px}
+.stat-card>span,.success-card span{font-size:10px;color:#a2c5be}.stat-card strong,.success-card strong{font-size:29px;color:#f1fbf8}.stat-card small,.success-card small{font-size:10px;color:#8fb7b0}
+.section-head h2{font-size:17px;color:#eefaf7}.text-btn{font-size:11px}.recent-row b,.action-row b,.interview-row b{font-size:11px;color:#e9f7f4}.recent-row small,.action-row small,.interview-row small{font-size:10px;color:#94bbb4}.badge{font-size:9px}
+.pipeline>div>b{font-size:20px}.pipeline>div>span{font-size:10px;color:#94bbb4}.analytics-box span{font-size:10px;color:#9fc2bb}.analytics-box strong{font-size:27px;color:#f1fbf8}.analytics-box small{font-size:10px;color:#8fb7b0}
+.funnel-title b{font-size:12px;color:#eaf8f5}.funnel-title span,.funnel-row label{font-size:10px;color:#91b8b1}.funnel-row>b{font-size:10px;color:#d9eee9}.analytics-insight b{font-size:11px;color:#eaf8f5}.analytics-insight p{font-size:10px;color:#96bbb4}
+.app-top h3{font-size:16px;color:#f1fbf8}.app-top p{font-size:12px;color:#9fc4bd!important}.app-meta{font-size:10px;color:#9abeb7}.app-meta span,.app-meta small{color:#9abeb7!important}
+.quick-status>span{font-size:10px;color:#9abeb7}.quick-status button{font-size:10px;color:#a6c7c1;border-color:#ffffff16}.app-actions button{font-size:10px;color:#a6c7c1}
+.wf-step small{font-size:9px;color:#8fb5af}.wf-step span{width:27px;height:27px}.page-title h1{font-size:28px;color:#f1fbf8}
+.toolbar select,.search-box input{font-size:11px;color:#eaf8f5}.clear-btn,.secondary{font-size:11px;color:#a8c8c2}.results-head{font-size:10px;color:#8fb7b0}
+.form-grid label{font-size:11px;color:#b1d0ca!important}.form-grid input,.form-grid select,.form-grid textarea{font-size:12px;color:#f1fbf8;border-color:#ffffff18;background:#061615}
+.workflow-note{font-size:10px;color:#8fb7b0}.detail-grid span{font-size:10px;color:#8fb7b0}.detail-grid b{font-size:11px;color:#d8eee9}.profile-form label{font-size:11px;color:#b1d0ca}.profile-form input{font-size:12px;color:#f1fbf8}
+.setting-row b{font-size:11px;color:#eaf8f5}.setting-row small{font-size:10px;color:#91b8b1}
+.loading-state{display:flex;align-items:center;justify-content:center;gap:10px;min-height:160px;color:#b5d4ce;font-size:12px}.loading-state span{width:12px;height:12px;border:2px solid #ffffff18;border-top-color:#20e0c0;border-radius:50%;animation:jobflowSpin .7s linear infinite}
+.auth-title{font-size:27px!important}.auth-sub{font-size:11px!important;color:#9fc4bd!important}.auth-form label{font-size:11px!important;color:#b1d0ca!important}.auth-form input{font-size:13px!important;color:#f1fbf8!important;border-color:#ffffff18!important}.auth-button{font-size:12px!important}
+.auth-button:disabled,.primary:disabled{opacity:.65;cursor:wait;transform:none}@keyframes jobflowSpin{to{transform:rotate(360deg)}}

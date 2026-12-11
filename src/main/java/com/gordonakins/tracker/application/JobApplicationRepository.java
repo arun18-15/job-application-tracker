@@ -1,6 +1,5 @@
 package com.gordonakins.tracker.application;
 
-import com.gordonakins.tracker.auth.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -9,17 +8,15 @@ import java.util.Optional;
 public interface JobApplicationRepository
         extends JpaRepository<JobApplication, Long> {
 
-    List<JobApplication> findByStatus(ApplicationStatus status);
+    List<JobApplication> findByUser_IdOrderByAppliedDateDesc(Long userId);
 
-    List<JobApplication> findByUser(User user);
-
-    List<JobApplication> findByUserAndStatus(
-            User user,
+    List<JobApplication> findByUser_IdAndStatusOrderByAppliedDateDesc(
+            Long userId,
             ApplicationStatus status
     );
 
-    Optional<JobApplication> findByIdAndUser(
+    Optional<JobApplication> findByIdAndUser_Id(
             Long id,
-            User user
+            Long userId
     );
 }

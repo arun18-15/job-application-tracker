@@ -26,14 +26,19 @@ public class JobApplicationService {
             ApplicationStatus status,
             Long userId) {
 
-        User user = getUser(userId);
-
-        if (status == null) {
-            return repository.findByUser(user);
+        if (userId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Please login first"
+            );
         }
 
-        return repository.findByUserAndStatus(
-                user,
+        if (status == null) {
+            return repository.findByUser_IdOrderByAppliedDateDesc(userId);
+        }
+
+        return repository.findByUser_IdAndStatusOrderByAppliedDateDesc(
+                userId,
                 status
         );
     }
@@ -42,9 +47,14 @@ public class JobApplicationService {
             Long id,
             Long userId) {
 
-        User user = getUser(userId);
+        if (userId == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Please login first"
+            );
+        }
 
-        return repository.findByIdAndUser(id, user)
+        return repository.findByIdAndUser_Id(id, userId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Application not found: " + id
@@ -55,10 +65,9 @@ public class JobApplicationService {
             JobApplication application,
             Long userId) {
 
-        User user = getUser(userId);
-
         validate(application);
 
+        User user = userRepository.getReferenceById(userId);
         application.setUser(user);
 
         return repository.save(application);
@@ -69,8 +78,7 @@ public class JobApplicationService {
             JobApplication changes,
             Long userId) {
 
-        JobApplication existing =
-                findById(id, userId);
+        JobApplication existing = findById(id, userId);
 
         existing.setCompany(changes.getCompany());
         existing.setRole(changes.getRole());
@@ -89,35 +97,14 @@ public class JobApplicationService {
             Long id,
             Long userId) {
 
-        JobApplication existing =
-                findById(id, userId);
-
+        JobApplication existing = findById(id, userId);
         repository.delete(existing);
     }
 
-    private User getUser(Long userId) {
-
-        if (userId == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Please login first"
-            );
-        }
-
-        return userRepository.findById(userId)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "User not found"
-                        ));
-    }
-
-    private void validate(
-            JobApplication application) {
+    private void validate(JobApplication application) {
 
         if (application.getCompany() == null ||
                 application.getCompany().isBlank()) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Company is required"
@@ -126,7 +113,6 @@ public class JobApplicationService {
 
         if (application.getRole() == null ||
                 application.getRole().isBlank()) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Role is required"
@@ -134,25 +120,28 @@ public class JobApplicationService {
         }
 
         if (application.getStatus() == null) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Status is required"
             );
         }
 
-        if (application.getAppliedDate() == null) {
+        if (application.getPriority() == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Priority is required"
+            );
+        }
 
+        if (application.getAppliedDate() == null) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Applied date is required"
             );
         }
 
-        if (application.getStatus() ==
-                ApplicationStatus.INTERVIEW &&
+        if (application.getStatus() == ApplicationStatus.INTERVIEW &&
                 application.getInterviewDate() == null) {
-
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Interview date is required"

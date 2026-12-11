@@ -1,4 +1,117 @@
-const API = "/api/applications";
+async function removeApplication(id) {
+
+    let x = applications.find(a => a.id == id);
+
+    if (!x || !confirm(`Delete ${x.company} application?`)) {
+        return;
+    }
+
+    try {
+
+        await request("/" + id, { method: "DELETE" });
+        applications = applications.filter(a => a.id != id);
+        render();
+        msg("Application deleted.");
+
+    } catch (e) {
+
+        msg(e.message || "Could not delete application.", true);
+    }
+}async function save(e) {
+
+    e.preventDefault();
+
+    let company = $("company").value.trim();
+    let role = $("role").value.trim();
+    let status = $("status").value;
+    let priority = $("priority").value;
+    let applied = $("appliedDate").value;
+    let interview = $("interviewDate").value;
+
+    if (!company || !role) {
+        return msg("Company and role are required.", true);
+    }
+
+    if (status === "INTERVIEW" && !interview) {
+        return msg("Add an interview date.", true);
+    }
+
+    if (applied && new Date(applied) > new Date()) {
+        return msg("Applied date cannot be in the future.", true);
+    }
+
+    let body = {
+        company,
+        role,
+        status,
+        priority,
+        appliedDate: applied || null,
+        interviewDate: status === "INTERVIEW" ? interview || null : null,
+        notes: $("notes").value.trim()
+    };
+
+    const submit = e.submitter;
+    if (submit) {
+        submit.disabled = true;
+        submit.textContent = editingId ? "Saving changes…" : "Adding application…";
+    }
+
+    const wasEditing = editingId;
+
+    try {
+
+        const result = await request(wasEditing ? "/" + wasEditing : "", {
+            method: wasEditing ? "PUT" : "POST",
+            body: JSON.stringify(body)
+        });
+
+        if (wasEditing) {
+            const index = applications.findIndex(a => a.id == wasEditing);
+            if (index >= 0) applications[index] = result;
+        } else {
+            applications.unshift(result);
+        }
+
+        closeDialog();
+        render();
+        msg(wasEditing ? "Application updated." : "Application added.");
+
+    } catch (e) {
+
+        msg(e.message || "Could not save application.", true);
+
+    } finally {
+
+        if (submit) {
+            submit.disabled = false;
+            submit.textContent = "Save Application";
+        }
+    }
+}async function load(showLoader = false) {
+
+    if (showLoader) {
+        $("application-list").innerHTML =
+            `<div class="loading-state"><span></span> Loading your applications…</div>`;
+    }
+
+    try {
+
+        const data = await request();
+        applications = Array.isArray(data) ? data : [];
+        render();
+
+    } catch (e) {
+
+        if (e.message === "Please login first") {
+            applications = [];
+            render();
+            return;
+        }
+
+        msg(e.message || "Unable to load applications.", true);
+        render();
+    }
+}const API = "/api/applications";
 const AUTH = "/api/auth";
 
 let applications = [];
@@ -53,14 +166,28 @@ let profile = JSON.parse(
 
 async function request(url = "", opt = {}) {
 
-    let r = await fetch(API + url, {
-        credentials: "same-origin",
-        headers: {
-            "Content-Type": "application/json",
-            ...(opt.headers || {})
-        },
-        ...opt
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), opt.timeout || 15000);
+    let r;
+
+    try {
+        r = await fetch(API + url, {
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                ...(opt.headers || {})
+            },
+            ...opt,
+            signal: controller.signal
+        });
+    } catch (error) {
+        if (error.name === "AbortError") {
+            throw Error("The server took too long to respond. Please try again.");
+        }
+        throw error;
+    } finally {
+        clearTimeout(timer);
+    }
 
     if (r.status === 401) {
         showAuth();
@@ -79,13 +206,27 @@ async function request(url = "", opt = {}) {
 
 async function authRequest(url, opt = {}) {
 
-    let r = await fetch(AUTH + url, {
-        credentials: "same-origin",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        ...opt
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), opt.timeout || 20000);
+    let r;
+
+    try {
+        r = await fetch(AUTH + url, {
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            ...opt,
+            signal: controller.signal
+        });
+    } catch (error) {
+        if (error.name === "AbortError") {
+            throw Error("The server is waking up. Please try again.");
+        }
+        throw error;
+    } finally {
+        clearTimeout(timer);
+    }
 
     let text = await r.text();
 
@@ -763,45 +904,33 @@ async function loginUser(e) {
 
     e.preventDefault();
 
-    let username =
-        $("login-username")
-            .value
-            .trim();
-
-    let password =
-        $("login-password")
-            .value;
+    let username = $("login-username").value.trim();
+    let password = $("login-password").value;
+    let button = e.submitter || $("login-form").querySelector(".auth-button");
 
     $("login-error").textContent = "";
-
+    button.disabled = true;
+    button.textContent = "Signing in…";
 
     try {
 
-        let user =
-            await authRequest(
-                "/login",
-                {
-                    method: "POST",
-
-                    body: JSON.stringify({
-                        username,
-                        password
-                    })
-                }
-            );
-
+        let user = await authRequest("/login", {
+            method: "POST",
+            body: JSON.stringify({ username, password })
+        });
 
         setLoggedInUser(user);
-
-        await load();
-
+        await load(true);
 
     } catch (error) {
 
         $("login-error").textContent =
-            error.message ||
-            "Invalid username or password.";
+            error.message || "Invalid username or password.";
 
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Login to JobFlow";
     }
 }
 
@@ -814,76 +943,50 @@ async function registerUser(e) {
 
     e.preventDefault();
 
-    let username =
-        $("register-username")
-            .value
-            .trim();
-
-    let password =
-        $("register-password")
-            .value;
-
-    let confirm =
-        $("register-confirm")
-            .value;
+    let username = $("register-username").value.trim();
+    let password = $("register-password").value;
+    let confirm = $("register-confirm").value;
+    let button = e.submitter || $("register-form").querySelector(".auth-button");
 
     $("register-error").textContent = "";
 
-
     if (!username) {
-
-        $("register-error").textContent =
-            "Username is required.";
-
+        $("register-error").textContent = "Username is required.";
         return;
     }
-
 
     if (password !== confirm) {
-
-        $("register-error").textContent =
-            "Passwords do not match.";
-
+        $("register-error").textContent = "Passwords do not match.";
         return;
     }
-
 
     if (password.length < 6) {
-
-        $("register-error").textContent =
-            "Password must be at least 6 characters.";
-
+        $("register-error").textContent = "Password must be at least 6 characters.";
         return;
     }
 
+    button.disabled = true;
+    button.textContent = "Creating account…";
 
     try {
 
-        let user =
-            await authRequest(
-                "/register",
-                {
-                    method: "POST",
-
-                    body: JSON.stringify({
-                        username,
-                        password
-                    })
-                }
-            );
-
+        let user = await authRequest("/register", {
+            method: "POST",
+            body: JSON.stringify({ username, password })
+        });
 
         setLoggedInUser(user);
-
-        await load();
-
+        await load(true);
 
     } catch (error) {
 
         $("register-error").textContent =
-            error.message ||
-            "Could not create account.";
+            error.message || "Could not create account.";
 
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Create JobFlow Account";
     }
 }
 
@@ -1742,19 +1845,10 @@ function quickStatus(id, status) {
 }
 
 
-async function updateStatus(
-    id,
-    status,
-    interviewDate
-) {
+async function updateStatus(id, status, interviewDate) {
 
-    let x =
-        applications.find(
-            a => a.id == id
-        );
-
+    let x = applications.find(a => a.id == id);
     if (!x) return;
-
 
     let body = {
         company: x.company,
@@ -1762,1129 +1856,25 @@ async function updateStatus(
         status,
         priority: x.priority,
         appliedDate: x.appliedDate || null,
-        interviewDate:
-            status === "INTERVIEW"
-                ? interviewDate
-                : null,
+        interviewDate: status === "INTERVIEW" ? interviewDate : null,
         notes: x.notes || ""
     };
 
-
     try {
 
-        await request(
-            "/" + id,
-            {
-                method: "PUT",
-                body: JSON.stringify(body)
-            }
-        );
-
-
-        await load();
-
-        msg(
-            `${x.company} moved to ${pretty(status)}.`
-        );
-
-
-    } catch (e) {
-
-        msg(
-            "Could not update status.",
-            true
-        );
-    }
-}
-
-
-function quickButtons(x) {
-
-    return `
-        <div class="quick-status">
-
-            <span>Quick status</span>
-
-            ${
-                [
-                    "SAVED",
-                    "APPLIED",
-                    "INTERVIEW",
-                    "OFFER",
-                    "REJECTED"
-                ]
-                .map(
-                    s =>
-                        `<button
-                            class="${
-                                x.status === s
-                                    ? "current "
-                                    : ""
-                            }q-${cls(s)}"
-                            onclick="quickStatus(
-                                ${x.id},
-                                '${s}'
-                            )"
-                        >
-                            ${pretty(s)}
-                        </button>`
-                )
-                .join("")
-            }
-
-        </div>
-    `;
-}
-
-
-/* =========================================================
-   APPLICATION LIST
-   ========================================================= */
-
-function renderApplications() {
-
-    let q =
-        $("search-input")
-            .value
-            .toLowerCase()
-            .trim();
-
-    let s =
-        $("status-filter").value;
-
-    let p =
-        $("priority-filter").value;
-
-    let sort =
-        $("sort-select").value;
-
-
-    let a =
-        applications.filter(
-            x =>
-                (
-                    !q ||
-                    `${x.company} ${x.role} ${x.notes || ""}`
-                        .toLowerCase()
-                        .includes(q)
-                ) &&
-                (!s || x.status === s) &&
-                (!p || x.priority === p)
-        );
-
-
-    if (sort === "company") {
-
-        a.sort(
-            (x, y) =>
-                String(x.company)
-                    .localeCompare(
-                        String(y.company)
-                    )
-        );
-
-    } else if (sort === "oldest") {
-
-        a.sort(
-            (x, y) =>
-                new Date(x.appliedDate || 0) -
-                new Date(y.appliedDate || 0)
-        );
-
-    } else if (sort === "priority") {
-
-        let v = {
-            HIGH: 1,
-            MEDIUM: 2,
-            LOW: 3
-        };
-
-        a.sort(
-            (x, y) =>
-                (v[x.priority] || 9) -
-                (v[y.priority] || 9)
-        );
-
-    } else {
-
-        a.sort(
-            (x, y) =>
-                new Date(y.appliedDate || 0) -
-                new Date(x.appliedDate || 0)
-        );
-    }
-
-
-    $("results-count").textContent =
-        a.length +
-        " application" +
-        (a.length === 1 ? "" : "s");
-
-
-    $("application-list").innerHTML =
-        a.length
-            ? a.map(
-                x =>
-                    `<div class="app-card">
-
-                        <div class="company-logo">
-                            ${safe(
-                                (x.company || "?")[0]
-                            ).toUpperCase()}
-                        </div>
-
-                        <div class="app-main">
-
-                            <div class="app-top">
-
-                                <div>
-                                    <h3>
-                                        ${safe(x.company)}
-                                    </h3>
-
-                                    <p>
-                                        ${safe(x.role)}
-                                    </p>
-                                </div>
-
-                                <span
-                                    class="badge ${cls(x.status)}"
-                                >
-                                    ${pretty(x.status)}
-                                </span>
-
-                            </div>
-
-
-                            ${workflow(x.status)}
-
-                            ${quickButtons(x)}
-
-
-                            <div class="app-meta">
-
-                                <span
-                                    class="priority ${cls(x.priority)}"
-                                >
-                                    ${pretty(x.priority)}
-                                    Priority
-                                </span>
-
-                                <span>
-                                    Applied
-                                    ${date(x.appliedDate)}
-                                </span>
-
-                            </div>
-
-
-                            <div class="app-actions">
-
-                                <button
-                                    onclick="viewApplication(${x.id})"
-                                >
-                                    View
-                                </button>
-
-                                <button
-                                    onclick="openEdit(${x.id})"
-                                >
-                                    Edit
-                                </button>
-
-                                <button
-                                    class="danger"
-                                    onclick="removeApplication(${x.id})"
-                                >
-                                    Delete
-                                </button>
-
-                            </div>
-
-                        </div>
-
-                    </div>`
-            ).join("")
-            :
-            `<div class="empty">
-                No applications match your filters.
-            </div>`;
-}
-
-
-/* =========================================================
-   RENDER
-   ========================================================= */
-
-function render() {
-
-    metrics();
-    recent();
-    actions();
-    interviews();
-    notifications();
-    renderApplications();
-    updateProfileUI();
-    applySettings();
-    profileStats();
-}
-
-
-/* =========================================================
-   LOAD APPLICATIONS
-   ========================================================= */
-
-async function load() {
-
-    $("application-list").innerHTML =
-        `<div class="empty">
-            Loading applications...
-        </div>`;
-
-
-    try {
-
-        applications =
-            await request();
-
-        applications =
-            Array.isArray(applications)
-                ? applications
-                : [];
-
-        render();
-
-
-    } catch (e) {
-
-        applications = [];
-
-        render();
-
-        if (e.message !== "Please login first") {
-
-            msg(
-                "Unable to load applications.",
-                true
-            );
-        }
-    }
-}
-
-
-/* =========================================================
-   FILTERS
-   ========================================================= */
-
-function clearFilters() {
-
-    $("search-input").value = "";
-    $("top-search-input").value = "";
-    $("status-filter").value = "";
-    $("priority-filter").value = "";
-    $("sort-select").value = "newest";
-
-    renderApplications();
-}
-
-
-function syncSearch(v) {
-
-    $("search-input").value = v;
-
-    renderApplications();
-
-    if (v) {
-        scrollToSection(
-            "applications"
-        );
-    }
-}
-
-
-/* =========================================================
-   PROFILE MENU
-   ========================================================= */
-
-function toggleProfile() {
-
-    $("profile-menu")
-        .classList
-        .toggle("show");
-}
-
-
-/* =========================================================
-   APPLICATION FORM
-   ========================================================= */
-
-function openAdd() {
-
-    editingId = null;
-
-    $("form-title").textContent =
-        "Add Application";
-
-    $("application-form").reset();
-
-    $("application-id").value = "";
-
-    $("appliedDate").value =
-        new Date()
-            .toISOString()
-            .slice(0, 10);
-
-    $("priority").value =
-        "MEDIUM";
-
-    $("application-dialog")
-        .showModal();
-}
-
-
-function openEdit(id) {
-
-    let x =
-        applications.find(
-            a => a.id == id
-        );
-
-    if (!x) return;
-
-
-    editingId = id;
-
-    $("form-title").textContent =
-        "Edit Application";
-
-    $("application-id").value =
-        x.id;
-
-    $("company").value =
-        x.company || "";
-
-    $("role").value =
-        x.role || "";
-
-    $("status").value =
-        x.status || "SAVED";
-
-    $("priority").value =
-        x.priority || "MEDIUM";
-
-    $("appliedDate").value =
-        x.appliedDate || "";
-
-    $("interviewDate").value =
-        x.interviewDate || "";
-
-    $("notes").value =
-        x.notes || "";
-
-
-    $("application-dialog")
-        .showModal();
-}
-
-
-function closeDialog() {
-
-    $("application-dialog")
-        .close();
-}
-
-
-/* =========================================================
-   SAVE APPLICATION
-   ========================================================= */
-
-async function save(e) {
-
-    e.preventDefault();
-
-
-    let company =
-        $("company")
-            .value
-            .trim();
-
-    let role =
-        $("role")
-            .value
-            .trim();
-
-    let status =
-        $("status").value;
-
-    let priority =
-        $("priority").value;
-
-    let applied =
-        $("appliedDate").value;
-
-    let interview =
-        $("interviewDate").value;
-
-
-    if (!company || !role) {
-
-        return msg(
-            "Company and role are required.",
-            true
-        );
-    }
-
-
-    if (
-        status === "INTERVIEW" &&
-        !interview
-    ) {
-
-        return msg(
-            "Add an interview date.",
-            true
-        );
-    }
-
-
-    if (
-        applied &&
-        new Date(applied) >
-        new Date()
-    ) {
-
-        return msg(
-            "Applied date cannot be in the future.",
-            true
-        );
-    }
-
-
-    let body = {
-
-        company,
-        role,
-        status,
-        priority,
-
-        appliedDate:
-            applied || null,
-
-        interviewDate:
-            status === "INTERVIEW"
-                ? interview || null
-                : null,
-
-        notes:
-            $("notes")
-                .value
-                .trim()
-    };
-
-
-    try {
-
-        if (editingId) {
-
-            await request(
-                "/" + editingId,
-                {
-                    method: "PUT",
-                    body: JSON.stringify(body)
-                }
-            );
-
-        } else {
-
-            await request(
-                "",
-                {
-                    method: "POST",
-                    body: JSON.stringify(body)
-                }
-            );
-        }
-
-
-        closeDialog();
-
-        await load();
-
-        msg(
-            editingId
-                ? "Application updated."
-                : "Application added."
-        );
-
-
-    } catch (e) {
-
-        msg(
-            "Could not save application.",
-            true
-        );
-    }
-}
-
-
-/* =========================================================
-   DELETE APPLICATION
-   ========================================================= */
-
-async function removeApplication(id) {
-
-    let x =
-        applications.find(
-            a => a.id == id
-        );
-
-    if (
-        !x ||
-        !confirm(
-            `Delete ${x.company} application?`
-        )
-    ) {
-        return;
-    }
-
-
-    try {
-
-        await request(
-            "/" + id,
-            {
-                method: "DELETE"
-            }
-        );
-
-        await load();
-
-        msg(
-            "Application deleted."
-        );
-
-
-    } catch (e) {
-
-        msg(
-            "Could not delete application.",
-            true
-        );
-    }
-}
-
-
-/* =========================================================
-   VIEW APPLICATION
-   ========================================================= */
-
-function viewApplication(id) {
-
-    let x =
-        applications.find(
-            a => a.id == id
-        );
-
-    if (!x) return;
-
-
-    $("detail-company")
-        .textContent =
-        x.company;
-
-    $("detail-role")
-        .textContent =
-        x.role;
-
-
-    $("detail-body").innerHTML = `
-
-        <div class="detail-grid">
-
-            <span>
-                Status
-                <b class="${cls(x.status)}">
-                    ${pretty(x.status)}
-                </b>
-            </span>
-
-            <span>
-                Priority
-                <b>
-                    ${pretty(x.priority)}
-                </b>
-            </span>
-
-            <span>
-                Applied Date
-                <b>
-                    ${date(x.appliedDate)}
-                </b>
-            </span>
-
-            <span>
-                Interview Date
-                <b>
-                    ${date(x.interviewDate)}
-                </b>
-            </span>
-
-            <span class="full">
-                Notes
-                <b>
-                    ${safe(x.notes) ||
-                    "No notes added."}
-                </b>
-            </span>
-
-        </div>
-
-        ${workflow(x.status)}
-    `;
-
-
-    $("detail-edit").onclick = () => {
-
-        $("details-dialog").close();
-
-        openEdit(id);
-    };
-
-
-    $("details-dialog")
-        .showModal();
-}
-
-
-/* =========================================================
-   PROFILE
-   ========================================================= */
-
-function openProfile() {
-
-    toggleProfile();
-
-    updateProfileUI();
-
-    profileStats();
-
-    $("profile-dialog")
-        .showModal();
-}
-
-
-function openSettings() {
-
-    toggleProfile();
-
-    $("settings-dialog")
-        .showModal();
-
-    applySettings();
-}
-
-
-function saveProfileForm() {
-
-    let n =
-        $("profile-name-input")
-            .value
-            .trim();
-
-
-    if (!n) {
-
-        return msg(
-            "Name cannot be empty.",
-            true
-        );
-    }
-
-
-    profile.name = n;
-
-    profile.role =
-        $("profile-role-input")
-            .value
-            .trim() ||
-        "Job Seeker";
-
-
-    saveProfile();
-
-    profileStats();
-
-    $("profile-dialog")
-        .close();
-
-    msg(
-        "Profile updated."
-    );
-}
-
-
-function profileStats() {
-
-    let t =
-        applications.length;
-
-    let i =
-        applications.filter(
-            x =>
-                x.status === "INTERVIEW"
-        ).length;
-
-    let o =
-        applications.filter(
-            x =>
-                x.status === "OFFER"
-        ).length;
-
-    let r =
-        t
-            ? Math.round(o / t * 100)
-            : 0;
-
-
-    if ($("p-total")) {
-        $("p-total").textContent = t;
-    }
-
-    if ($("p-interviews")) {
-        $("p-interviews").textContent = i;
-    }
-
-    if ($("p-offers")) {
-        $("p-offers").textContent = o;
-    }
-
-    if ($("p-rate")) {
-        $("p-rate").textContent =
-            r + "%";
-    }
-}
-
-
-/* =========================================================
-   SETTINGS
-   ========================================================= */
-
-function saveSettingChanges() {
-
-    settings.notifications =
-        $("setting-notifications")
-            .checked;
-
-    settings.motion =
-        $("setting-motion")
-            .checked;
-
-    settings.theme =
-        $("setting-theme")
-            .value;
-
-
-    saveSettings();
-
-    applySettings();
-
-    notifications();
-
-    $("settings-dialog")
-        .close();
-
-    msg(
-        "Settings saved."
-    );
-}
-
-
-/* =========================================================
-   REAL LOGOUT
-   ========================================================= */
-
-async function fakeLogout() {
-
-    toggleProfile();
-
-    try {
-
-        await authRequest(
-            "/logout",
-            {
-                method: "POST"
-            }
-        );
-
-        currentUser = null;
-
-        applications = [];
-
-        showAuth();
-
-
-    } catch (e) {
-
-        msg(
-            "Logout failed.",
-            true
-        );
-    }
-}
-
-
-/* =========================================================
-   NAVIGATION
-   ========================================================= */
-
-function scrollToSection(id) {
-
-    document
-        .getElementById(id)
-        ?.scrollIntoView({
-            behavior: "smooth",
-            block: "start"
+        const updated = await request("/" + id, {
+            method: "PUT",
+            body: JSON.stringify(body)
         });
 
-
-    document
-        .querySelectorAll(".nav")
-        .forEach(
-            x =>
-                x.classList.toggle(
-                    "active",
-                    x.dataset.target === id
-                )
-        );
-}
-
-
-/* =========================================================
-   EVENT LISTENERS
-   ========================================================= */
-
-$("notification-btn").onclick = e => {
-
-    $("notification-panel")
-        .classList
-        .toggle("show");
-
-    $("profile-menu")
-        .classList
-        .remove("show");
-
-    e.stopPropagation();
-};
-
-
-$("profile-btn").onclick = e => {
-
-    toggleProfile();
-
-    $("notification-panel")
-        .classList
-        .remove("show");
-
-    e.stopPropagation();
-};
-
-
-document.addEventListener(
-    "click",
-    e => {
-
-        if (
-            !e.target.closest(
-                ".top-actions"
-            )
-        ) {
-
-            $("profile-menu")
-                .classList
-                .remove("show");
-
-            $("notification-panel")
-                .classList
-                .remove("show");
-        }
-    }
-);
-
-
-$("profile-open")
-    .onclick = openProfile;
-
-$("settings-open")
-    .onclick = openSettings;
-
-$("logout-btn")
-    .onclick = fakeLogout;
-
-$("profile-save")
-    .onclick = saveProfileForm;
-
-$("profile-cancel")
-    .onclick = () =>
-        $("profile-dialog").close();
-
-$("settings-save")
-    .onclick = saveSettingChanges;
-
-$("settings-cancel")
-    .onclick = () =>
-        $("settings-dialog").close();
-
-
-$("application-form")
-    .addEventListener(
-        "submit",
-        save
-    );
-
-
-$("status").addEventListener(
-    "change",
-    () => {
-
-        if (
-            $("status").value ===
-            "INTERVIEW" &&
-            !$("interviewDate").value
-        ) {
-
-            $("interviewDate").value =
-                new Date()
-                    .toISOString()
-                    .slice(0, 10);
-        }
-    }
-);
-
-
-$("new-button")
-    .onclick = openAdd;
-
-$("hero-add")
-    .onclick = openAdd;
-
-$("close-dialog")
-    .onclick = closeDialog;
-
-$("cancel-dialog")
-    .onclick = closeDialog;
-
-$("close-details")
-    .onclick = () =>
-        $("details-dialog").close();
-
-$("detail-close")
-    .onclick = () =>
-        $("details-dialog").close();
-
-
-$("clear-filters")
-    .onclick = clearFilters;
-
-$("search-input").oninput =
-    () =>
-        renderApplications();
-
-$("status-filter").onchange =
-    () =>
-        renderApplications();
-
-$("priority-filter").onchange =
-    () =>
-        renderApplications();
-
-$("sort-select").onchange =
-    () =>
-        renderApplications();
-
-$("top-search-input").oninput =
-    e =>
-        syncSearch(e.target.value);
-
-
-document
-    .querySelectorAll(
-        ".nav,[data-target]"
-    )
-    .forEach(
-        b =>
-            b.onclick =
-                () =>
-                    scrollToSection(
-                        b.dataset.target
-                    )
-    );
-
-
-$("profile-dialog")
-    .addEventListener(
-        "close",
-        profileStats
-    );
-
-
-window.addEventListener(
-    "keydown",
-    e => {
-
-        if (e.key === "Escape") {
-
-            document
-                .querySelectorAll(
-                    "dialog[open]"
-                )
-                .forEach(
-                    x => x.close()
-                );
-
-            $("profile-menu")
-                .classList
-                .remove("show");
-
-            $("notification-panel")
-                .classList
-                .remove("show");
-        }
-    }
-);
-
-
-/* =========================================================
-   START APPLICATION
-   ========================================================= */
-
-async function checkAuthentication() {
-
-    authStyles();
-
-    createAuthUI();
-
-
-    try {
-
-        let user =
-            await authRequest("/me");
-
-        setLoggedInUser(user);
-
-        await load();
-
+        const index = applications.findIndex(a => a.id == id);
+        if (index >= 0) applications[index] = updated;
+
+        render();
+        msg(`${x.company} moved to ${pretty(status)}.`);
 
     } catch (e) {
 
-        currentUser = null;
-
-        showAuth();
+        msg(e.message || "Could not update status.", true);
     }
-}
-
-
-updateProfileUI();
-
-applySettings();
-
-checkAuthentication();
+};
