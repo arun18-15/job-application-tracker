@@ -36,3 +36,4 @@ Applications: `/api/applications` with GET, POST, PUT, and DELETE operations plu
 ## License
 MIT License — Copyright (c) 2026 Dimmagudi Arun Kumar
 
+**Project:** Job Application Tracker
