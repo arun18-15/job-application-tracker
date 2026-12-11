@@ -1,4 +1,4 @@
-package com.gordonakins.tracker.auth;
+package com.arun18.jobflow.auth;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
