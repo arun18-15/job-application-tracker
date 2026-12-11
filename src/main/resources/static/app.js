@@ -1984,3 +1984,70 @@ async function startup(){
 }
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startup);else startup();
 })();
+/* JOBFLOW CORE RENDER FIX */
+function render() {
+    if (typeof metrics === "function") metrics();
+    if (typeof recent === "function") recent();
+    if (typeof actions === "function") actions();
+    if (typeof interviews === "function") interviews();
+    if (typeof notifications === "function") notifications();
+    if (typeof updateChart === "function") updateChart();
+    if (typeof renderApplications === "function") renderApplications();
+}
+
+function closeDialog() {
+    const dialog = $("application-dialog");
+    if (dialog?.open) dialog.close();
+    editingId = null;
+}
+
+function profileStats() {
+    const total = applications.length;
+    const interviewCount = applications.filter(x => x.status === "INTERVIEW").length;
+    const offerCount = applications.filter(x => x.status === "OFFER").length;
+    const rate = total ? Math.round((offerCount / total) * 100) : 0;
+
+    $("p-total") && ($("p-total").textContent = total);
+    $("p-interviews") && ($("p-interviews").textContent = interviewCount);
+    $("p-offers") && ($("p-offers").textContent = offerCount);
+    $("p-rate") && ($("p-rate").textContent = rate + "%");
+}
+
+function viewApplication(id) {
+    const item = applications.find(x => String(x.id) === String(id));
+    if (!item) return;
+
+    showPage("applications");
+
+    const company = $("detail-company");
+    const role = $("detail-role");
+    const body = $("detail-body");
+
+    if (company) company.textContent = item.company || "Company";
+    if (role) role.textContent = item.role || "Role";
+
+    if (body) {
+        body.innerHTML =
+            '<div class="detail-grid">' +
+            '<p><b>Status</b><span>' + safe(pretty(item.status)) + '</span></p>' +
+            '<p><b>Priority</b><span>' + safe(pretty(item.priority)) + '</span></p>' +
+            '<p><b>Applied</b><span>' + safe(date(item.appliedDate)) + '</span></p>' +
+            '<p><b>Interview</b><span>' + safe(item.interviewDate ? date(item.interviewDate) : "Not scheduled") + '</span></p>' +
+            '<p class="detail-full"><b>Notes</b><span>' + safe(item.notes || "No notes") + '</span></p>' +
+            '</div>';
+    }
+
+    $("details-dialog")?.showModal();
+}
+
+function setupDetailDialog() {
+    $("close-details")?.addEventListener("click", () => $("details-dialog")?.close());
+    $("detail-close")?.addEventListener("click", () => $("details-dialog")?.close());
+    $("detail-edit")?.addEventListener("click", () => {
+        const company = $("detail-company")?.textContent;
+        const role = $("detail-role")?.textContent;
+        const item = applications.find(x => x.company === company && x.role === role);
+        $("details-dialog")?.close();
+        if (item) openApplicationDialog(item);
+    });
+}
