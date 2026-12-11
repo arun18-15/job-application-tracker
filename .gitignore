@@ -1,3 +1,5 @@
+# Job Application Tracker - local and generated files
+
 target/
 .idea/
 .vscode/
