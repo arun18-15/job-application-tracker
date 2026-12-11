@@ -1,4 +1,4 @@
-package com.gordonakins.tracker;
+package com.arun18.jobflow;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
