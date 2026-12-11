@@ -1,12 +1,15 @@
-# Learning checklist
+# Development Guidelines
 
-Before publishing this project under your name:
+This repository contains the Job Application Tracker developed by **DIMMAGUDI ARUN KUMAR**.
 
-1. Run and exercise every feature.
-2. Explain each Java class in your own words.
-3. Trace one request from JavaScript through the controller, service, repository, and database.
-4. Replace the sample records.
-5. Implement at least one roadmap feature on a branch.
-6. Add screenshots to the README.
+## Before submitting changes
 
-Good starter issues: sorting by date, a follow-up field, controller integration tests, improved empty states, and PostgreSQL configuration.
+1. Run the application and verify the affected features.
+2. Keep Java, database, API, and frontend changes consistent.
+3. Add or update tests for changed backend behavior.
+4. Verify validation, authentication, and error handling.
+5. Keep documentation and configuration up to date.
+
+## Code quality
+
+Prefer clear, maintainable code and small focused changes. Do not commit passwords, database credentials, generated build files, or IDE-specific files.
